@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Cyber Playground 2.0 — Notion Widget</title>
+  <style>
+    html, body { margin:0; padding:0; height:100%; background:#000; overflow:hidden; }
+    #canvas { position:fixed; inset:0; width:100%; height:100%; display:block; }
+    .greeting {
+      position: fixed; top: 8%; left: 50%; transform: translateX(-50%);
+      font: 700 22px/1.2 system-ui, Segoe UI, Roboto, sans-serif;
+      letter-spacing: 1px; color: #fff; text-shadow: 0 0 8px #0f0;
+      user-select:none; pointer-events:none; white-space:nowrap;
+    }
+    .codes {
+      position: fixed; bottom: 6%; left: 50%; transform: translateX(-50%);
+      font: 500 14px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      color: #9eff9e; text-shadow: 0 0 6px #0f0; opacity: 0.9;
+      user-select:none; pointer-events:none; text-align:center; padding: 0 12px;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="canvas"></canvas>
+  <div class="greeting" id="greet"></div>
+  <div class="codes" id="codes"></div>
+
+  <script>
+    // ====== Utility: get query ?name=Bakhtygul style ======
+    const params = new URLSearchParams(location.search);
+    const USER_NAME = params.get("name") || "Hacker";
+
+    const emojis = ["💻","🛡️","🔐","👾","⚡","🧠","🚀","🧩","☕","🧪","🧨","🔎","📡","🛰️"];
+    const codesPool = [
+      "nmap -sC -sV target", "grep -R \"flag{\" .", "curl -I https://example",
+      "nc -lvnp 4444", "ping -c 3 10.10.10.10", "ssh user@host",
+      "ipconfig /all", "Get-Process", "strings sample.bin", "whoami", "sudo tcpdump -i any"
+    ];
+
+    // ====== Greeting with rainbow letters + emojis ======
+    const greetEl = document.getElementById("greet");
+    const codesEl = document.getElementById("codes");
+
+    function rainbowify(text, t) {
+      const out = [];
+      for (let i = 0; i < text.length; i++) {
+        const r = Math.floor(127 * Math.sin(0.3 * i + t) + 128);
+        const g = Math.floor(127 * Math.sin(0.3 * i + t + 2) + 128);
+        const b = Math.floor(127 * Math.sin(0.3 * i + t + 4) + 128);
+        out.push(`<span style="color: rgb(${r},${g},${b})">${text[i]}</span>`);
+      }
+      return out.join("");
+    }
+
+    function tickGreeting() {
+      const t = performance.now() / 500;
+      const msg = `Welcome, ${USER_NAME}! `;
+      const emo = Array.from({length: 3}, () => emojis[Math.random()*emojis.length|0]).join(" ");
+      greetEl.innerHTML = rainbowify(msg, t) + emo;
+      requestAnimationFrame(tickGreeting);
+    }
+
+    // ====== Rotating "hacker codes" ======
+    function rotateCodes() {
+      const picks = [];
+      const used = new Set();
+      while (picks.length < 4) {
+        const idx = Math.random()*codesPool.length|0;
+        if (!used.has(idx)) { used.add(idx); picks.push(codesPool[idx]); }
+      }
+      codesEl.textContent = picks.join("  •  ");
+    }
+    setInterval(rotateCodes, 1200);
+    rotateCodes();
+
+    // ====== Matrix rain on Canvas ======
+    const canvas = document.getElementById("canvas");
+    const ctx = canvas.getContext("2d");
+    const glyphs = "アイウエオカキクケコサシスセソタチツテトナニヌネノ0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ$#@/\\|+-_<>={}[];:?*&%";
+    let columns, drops, fontSize;
+
+    function resize() {
+      canvas.width = innerWidth * devicePixelRatio;
+      canvas.height = innerHeight * devicePixelRatio;
+      ctx.scale(devicePixelRatio, devicePixelRatio);
+      fontSize = Math.max(14, Math.floor(innerWidth / 80));
+      ctx.font = `${fontSize}px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`;
+      columns = Math.ceil(innerWidth / fontSize);
+      drops = new Array(columns).fill(0).map(() => Math.random() * innerHeight / fontSize);
+    }
+    addEventListener("resize", resize, {passive:true});
+    resize();
+
+    function draw() {
+      // Fade the canvas
+      ctx.fillStyle = "rgba(0, 0, 0, 0.15)";
+      ctx.fillRect(0, 0, innerWidth, innerHeight);
+
+      for (let i = 0; i < columns; i++) {
+        const x = i * fontSize;
+        const y = drops[i] * fontSize;
+
+        // Head (bright), trail (dimmer)
+        ctx.fillStyle = "rgb(160, 255, 160)";
+        const ch = glyphs[Math.random()*glyphs.length|0];
+        ctx.fillText(ch, x, y);
+
+        // occasional rainbow emoji drizzle
+        if (Math.random() < 0.01) {
+          ctx.fillText(emojis[Math.random()*emojis.length|0], x, y - fontSize);
+        }
+
+        if (y > innerHeight + Math.random() * 100) {
+          drops[i] = 0;
+        } else {
+          drops[i] += Math.random() < 0.02 ? 2 : 1;
+        }
+      }
+      requestAnimationFrame(draw);
+    }
+    draw();
+    tickGreeting();
+  </script>
+</body>
+</html>
